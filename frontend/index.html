@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>80/20 Study</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231d1d1f'/><path d='M7 24 L25 8 L25 24 Z' fill='%23e2d8c6'/></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#/">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 26 L27 6 L27 26 Z"/></svg>
+        <span>80/20 Study</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#/" data-i18n="nav.subjects"></a>
+        <a href="#/new" data-i18n="nav.new"></a>
+      </nav>
+      <div class="lang" role="group" aria-label="Idioma / Language">
+        <button type="button" data-lang="es">ES</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="view"></main>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

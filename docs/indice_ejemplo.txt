@@ -1,0 +1,30 @@
+1*. UNIDADES, CANTIDADES FÍSICAS Y VECTORES
+  1.1 La naturaleza de la física
+    - Física, ciencia física
+    - Método científico, metodología científica
+  1.3 Estándares y unidades
+    - Sistema Internacional de Unidades, SI
+    - Magnitudes fundamentales, magnitudes básicas
+
+2. MOVIMIENTO RECTILÍNEO
+  2.1 Desplazamiento, tiempo y velocidad media
+    - Desplazamiento, cambio de posición
+    - Velocidad media, velocidad promedio
+  2.4 Movimiento con aceleración constante
+    - Movimiento rectilíneo uniformemente acelerado, MRUA
+    - Ecuaciones cinemáticas, ecuaciones del movimiento
+  2.5 Cuerpos en caída libre
+    - Caída libre, movimiento de caída
+    - Lanzamiento vertical, tiro vertical
+    -* Altura máxima, tiempo de vuelo
+  2.6* Velocidad y posición por integración
+    - Integración de la aceleración
+    - Condiciones iniciales, constantes de integración
+
+3. MOVIMIENTO EN DOS O EN TRES DIMENSIONES
+  3.3 Movimiento de proyectiles
+    - Movimiento parabólico, tiro parabólico
+    - Alcance horizontal, alcance máximo
+  3.4 Movimiento en círculo
+    - Movimiento circular uniforme, MCU
+    - Aceleración centrípeta, aceleración radial

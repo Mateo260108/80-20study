@@ -1,24 +1,30 @@
-from dotenv import load_dotenv
-
 import os
+import threading
+import time
+import urllib.request
+import webbrowser
 
-from utils import parse_index, pdf_to_text
+from dotenv import load_dotenv
 
 load_dotenv()
 
-index_path = os.getenv("INDICE_FISICA_I", "generic_index.txt")
-exam_path = os.getenv("EXAMEN_1", "generic_exam.pdf")
+import uvicorn
+
+
+def open_when_ready(url: str) -> None:
+    for _ in range(100):
+        try:
+            urllib.request.urlopen(f"{url}/api/subjects", timeout=1)
+            webbrowser.open(url)
+            return
+        except OSError:
+            time.sleep(0.2)
+
 
 if __name__ == "__main__":
-
-    index = parse_index(index_path)
-    print(index)
-    for block, themes in index.items():
-        print(f"Block: {block}")
-        for theme, contents in themes.items():
-            print(f"  Theme: {theme}")
-            for content in contents:
-                print(f"    Content: {content}")
-
-    exam_text = pdf_to_text(exam_path)
-    print(exam_text)
+    port = int(os.getenv("PORT", "8000"))
+    url = f"http://127.0.0.1:{port}"
+    print(f"80/20 Study -> {url}")
+    if os.getenv("OPEN_BROWSER", "1") != "0":
+        threading.Thread(target=open_when_ready, args=(url,), daemon=True).start()
+    uvicorn.run("app.server:app", host="127.0.0.1", port=port)

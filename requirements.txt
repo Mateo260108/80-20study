@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+pdf2image
+pytesseract
+pillow
+
+# Programas del sistema (instalar aparte y añadir al PATH):
+# - Tesseract OCR con los idiomas spa y eng
+# - Poppler (pdftoppm y pdftotext)

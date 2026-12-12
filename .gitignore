@@ -5,3 +5,13 @@ __pycache__/
 *.db
 *.txt
 *.pdf
+!requirements.txt
+!docs/*.txt
+
+# Asignaturas del usuario (exámenes, índices y base de datos)
+subjects/
+data/
+
+# Die Grotesk es una fuente comercial: no se sube al repositorio
+frontend/fonts/*.woff2
+frontend/fonts/*.woff
