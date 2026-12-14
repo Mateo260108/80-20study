@@ -441,7 +441,10 @@ function analysisBody() {
     </div>
     <p class="disclaimer"><span>*</span><span>${t("disclaimer")}</span></p>
     ${a.stats.unclassified_share > 0.005 ? `<div class="notice">${t("unclassified", { p: pct(a.stats.unclassified_share) })}</div>` : ""}
-    <div class="center plan-btn"><button class="btn" id="plan-toggle">${t(state.showPlan ? "plan.hide" : "plan.show")}</button></div>
+    <div class="center plan-btn">
+      <button class="btn" id="plan-toggle">${t(state.showPlan ? "plan.hide" : "plan.show")}</button>
+      <button class="btn secondary" id="download-index">${t("plan.download")}</button>
+    </div>
     <div id="plan"></div>`;
 }
 
@@ -538,6 +541,15 @@ function bindAnalysis() {
     document.getElementById("plan-toggle").textContent = t(state.showPlan ? "plan.hide" : "plan.show");
     renderPlan();
     if (state.showPlan) document.getElementById("plan").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  document.getElementById("download-index")?.addEventListener("click", () => {
+    const params = new URLSearchParams({ level: state.level, k: state.k, lang: getLang() });
+    const link = document.createElement("a");
+    link.href = `/api/subjects/${state.subject.id}/reduced-index?${params}`;
+    link.download = "";
+    document.body.append(link);
+    link.click();
+    link.remove();
   });
 }
 

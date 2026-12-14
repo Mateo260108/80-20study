@@ -14,6 +14,7 @@ Todo el material usado por cada individuo debe contar con la expresa autorizaci�
    - **Contenido a estudiar**: qué porcentaje del temario estudias y cuántas horas supone (≈ 1 h por contenido).
    - **Resultado esperado**: qué parte de lo preguntado en exámenes anteriores cubre esa selección.
 6. El botón "Ver qué estudiar" lista los elementos por orden de prioridad.
+7. El botón "Descargar índice" descarga un índice reducido con lo seleccionado en los deslizadores, en el orden del temario y con el mismo formato que el índice original. Según el nivel elegido, incluye temas completos, contenidos con sus conceptos o solo los conceptos elegidos. Se puede volver a cargar en la app.
 
 Es una predicción a partir de exámenes anteriores: **no garantiza nada**.
 
@@ -36,8 +37,28 @@ Hay un ejemplo en [docs/indice_ejemplo.txt](docs/indice_ejemplo.txt). Las línea
 ## Lectura de exámenes
 
 - Los PDF escaneados se leen con Tesseract. Si el PDF trae una capa de texto hecha por otro OCR (por ejemplo OCRmyPDF), se ignora y se vuelve a leer, porque suele ser peor.
-- Si los ejercicios detectados no siguen una numeración correlativa (1, 2, 3...), el examen se vuelve a leer a 200 y 400 ppp y se queda la mejor lectura.
-- Si cambias el código de lectura, el botón "Volver a leer exámenes" repite el proceso para una asignatura ya creada.
+- Si los ejercicios detectados no siguen una numeración correlativa (1, 2, 3...), el examen se vuelve a leer con otras escalas y suavizado, y se queda la mejor lectura.
+- El botón "Volver a leer exámenes" repite el proceso para una asignatura ya creada.
+
+### Cómo se separan los ejercicios
+
+Se prueban estas señales en orden y se usa la primera que encuentre al menos 2 ejercicios:
+
+| # | Señal | Ejemplos |
+|---|---|---|
+| 1 | Cabecera con nombre | `Ejercicio 3`, `PROBLEMA 2`, `Pregunta 1.`, `Cuestión nº 4`, `Question 5` |
+| 2 | Código corto | `P1`, `P-2:`, `Q4)` |
+| 3 | Numeración simple | `1.`, `2)`, `3.-` seguido de texto en mayúscula, `¿` o `(`, o tras una línea en blanco |
+| 4 | Indicador de puntos al inicio de la línea | `(1 PUNTO) Calcule…`, `2,5 puntos - Defina…` |
+| 5 | Reinicio de apartados | enunciado sin numerar + `a)`, `b)`…, y otra vez enunciado + `a)` |
+| 6 | Ninguna | todo el examen es un ejercicio |
+
+Reglas comunes:
+- La numeración tiene que ser correlativa. Se tolera que falte un número, porque el OCR a veces se come uno.
+- Si la numeración vuelve a empezar en 1 (por ejemplo, tras una tabla de puntuaciones en la portada), se descarta lo anterior.
+- **Manda el total del ejercicio:** los puntos de los apartados (`a) (1 punto)`) nunca separan ejercicios. Con numeración (señales 1–3), una línea que empieza con puntos solo abre un ejercicio nuevo si el actual ya tiene sus puntos y el valor no es menor. Así se recuperan preguntas cuyo número se ha comido el OCR.
+- **Temas a elegir:** si un ejercicio dice "a elegir" u "opción" y se divide en `3.1`, `3.2`, cada alternativa cuenta como un ejercicio con los puntos del original, igual que "Opción A / Opción B". Si no hay elección, `3.1`, `3.2` se tratan como apartados.
+- Las líneas que empiezan por `Considere`, `Datos` o `Nota` cierran el ejercicio anterior y no abren uno nuevo.
 
 ## Instalación
 

@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path, PurePath
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import analysis, config, db, worker
@@ -202,6 +203,23 @@ def get_analysis(subject_id: int, level: str | None = Query(None)):
     if level not in analysis.LEVELS:
         raise HTTPException(400, "bad_level")
     return analysis.analyze(subject_id, subject["index_text"], exercises, level)
+
+
+@app.get("/api/subjects/{subject_id}/reduced-index")
+def get_reduced_index(subject_id: int, level: str = Query(...), k: int = Query(..., ge=1), lang: str = Query("es")):
+    if level not in analysis.LEVELS:
+        raise HTTPException(400, "bad_level")
+    subject = get_subject_row(subject_id)
+    exercises = done_exercises(subject_id)
+    if not exercises:
+        raise HTTPException(409, "no_exercises")
+    text = analysis.reduced_index(subject_id, subject["index_text"], exercises, level, k, lang)
+    suffix = "indice-reducido" if lang == "es" else "reduced-index"
+    return PlainTextResponse(
+        text,
+        media_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{subject["slug"]}-{suffix}.txt"'},
+    )
 
 
 @app.get("/api/subjects/{subject_id}/exercises")

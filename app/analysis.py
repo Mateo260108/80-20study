@@ -130,3 +130,56 @@ def exercise_details(subject_id: int, index_text: str, exercises: list[dict]) ->
         }
         for ex in exercises
     ]
+
+
+REDUCED_HEADER = {
+    "es": "# Índice reducido: {n} {unit} ({input} del temario), cubren el {output} de los ejercicios",
+    "en": "# Reduced index: {n} {unit} ({input} of the syllabus), covering {output} of the exercises",
+}
+REDUCED_UNITS = {
+    "es": {"topic": ("tema", "temas"), "content": ("contenido", "contenidos"), "concept": ("concepto", "conceptos")},
+    "en": {"topic": ("topic", "topics"), "content": ("content", "contents"), "concept": ("concept", "concepts")},
+}
+
+
+def percent(value: float) -> str:
+    return f"{round(value * 100)} %"
+
+
+def reduced_index(subject_id: int, index_text: str, exercises: list[dict], level: str, k: int, lang: str) -> str:
+    result = analyze(subject_id, index_text, exercises, level)
+    items = result["items"]
+    k = max(1, min(k, len(items)))
+    chosen = {item["id"] for item in items[:k]}
+    lang = lang if lang in REDUCED_HEADER else "es"
+
+    lines = [REDUCED_HEADER[lang].format(
+        n=k,
+        unit=REDUCED_UNITS[lang][level][k != 1],
+        input=percent(k / len(items)),
+        output=percent(items[k - 1]["cumulative"]),
+    )]
+    block = None
+    for topic in parse_index(index_text).active_topics():
+        contents = []
+        for content in topic.contents:
+            if content.excluded:
+                continue
+            concepts = [c for c in content.concepts if not c.excluded]
+            if level == "concept":
+                concepts = [c for c in concepts if c.id in chosen]
+                if not concepts:
+                    continue
+            elif level == "content" and f"C{content.code}" not in chosen:
+                continue
+            contents.append((content, concepts))
+        if not contents or (level == "topic" and f"T{topic.code}" not in chosen):
+            continue
+        if topic.block and topic.block != block:
+            lines += ["", f"# {topic.block}"]
+            block = topic.block
+        lines += ["", f"{topic.code}. {topic.title}"]
+        for content, concepts in contents:
+            lines.append(f"  {content.code} {content.title}")
+            lines += [f"    - {', '.join(c.terms)}" for c in concepts]
+    return "\n".join(lines) + "\n"
