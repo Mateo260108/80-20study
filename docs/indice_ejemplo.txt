@@ -10,10 +10,10 @@
   2.1 Desplazamiento, tiempo y velocidad media
     - Desplazamiento, cambio de posición
     - Velocidad media, velocidad promedio
-  2.4 Movimiento con aceleración constante
+  2.4 Movimiento con aceleración constante [requiere: 2.1]
     - Movimiento rectilíneo uniformemente acelerado, MRUA
     - Ecuaciones cinemáticas, ecuaciones del movimiento
-  2.5 Cuerpos en caída libre
+  2.5 Cuerpos en caída libre [requiere: 2.4]
     - Caída libre, movimiento de caída
     - Lanzamiento vertical, tiro vertical
     -* Altura máxima, tiempo de vuelo
@@ -22,7 +22,7 @@
     - Condiciones iniciales, constantes de integración
 
 3. MOVIMIENTO EN DOS O EN TRES DIMENSIONES
-  3.3 Movimiento de proyectiles
+  3.3 Movimiento de proyectiles [requiere: 2.5]
     - Movimiento parabólico, tiro parabólico
     - Alcance horizontal, alcance máximo
   3.4 Movimiento en círculo

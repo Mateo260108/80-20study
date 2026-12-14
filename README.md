@@ -13,7 +13,7 @@ Todo el material usado por cada individuo debe contar con la expresa autorizaci�
 5. La interfaz muestra una gráfica de Pareto (de más a menos frecuente, con la curva acumulada) y dos deslizadores enlazados:
    - **Contenido a estudiar**: qué porcentaje del temario estudias y cuántas horas supone. Las horas totales son ECTS × 25 h y se reparten a partes iguales entre los contenidos activos del índice (un tema suma las horas de sus contenidos). Si la asignatura no tiene ECTS se cuenta 1 h por contenido. Los ECTS se pueden añadir o cambiar después con "Cambiar ECTS".
    - **Resultado esperado**: qué parte de lo preguntado en exámenes anteriores cubre esa selección.
-6. El botón "Ver qué estudiar" lista los elementos por orden de prioridad.
+6. El botón "Ver qué estudiar" lista los elementos por orden de prioridad. Si el índice tiene prerrequisitos, cada elemento va precedido de lo que hace falta saber antes (marcado como "base", con barras discontinuas en la gráfica), y las horas y el porcentaje de temario los incluyen.
 7. El botón "Descargar índice" descarga un índice reducido con lo seleccionado en los deslizadores, en el orden del temario y con el mismo formato que el índice original. Según el nivel elegido, incluye temas completos, contenidos con sus conceptos o solo los conceptos elegidos. Se puede volver a cargar en la app.
 
 Es una predicción a partir de exámenes anteriores: **no garantiza nada**.
@@ -25,12 +25,15 @@ Es una predicción a partir de exámenes anteriores: **no garantiza nada**.
   1.1 Contenido
     - concepto, sinónimo, otro sinónimo
     - otro concepto
+  1.2 Otro contenido [requiere: 1.1]
+    - concepto con prerrequisitos [requiere: otro concepto, 2]
 ```
 
 - Los sinónimos se separan con comas. Cualquiera de ellos cuenta como una aparición del concepto.
 - Las siglas en mayúsculas (`MRUA`, `SI`) solo cuentan si aparecen tal cual en el examen, para no confundir `SI` con "si" o `MAS` con "más".
 - Los términos de menos de 3 letras en minúscula (`i`, `j`, `k`) se ignoran.
 - **Excluir del cálculo:** un asterisco deja fuera lo que no es relevante. `1*.` excluye el tema entero, `2.6*` un contenido y `-*` un concepto.
+- **Prerrequisitos:** al final de cualquier tema, contenido o concepto se puede añadir `[requiere: …]` con lo que hay que saber antes, separado por comas. Cada referencia puede ser un tema (`2`), un contenido (`2.1`) o el nombre de un concepto o de un título tal como está escrito en el índice (`regla de la cadena`). Lo que pide un contenido o un tema vale para todos sus conceptos. Al ordenar, la app coloca cada prerrequisito justo antes del primer elemento que lo necesita: el orden pasa a ser un orden de estudio, y las horas reflejan lo que de verdad hay que estudiar. No cambia qué conceptos se encuentran en los ejercicios. Las referencias que no existen salen como avisos; las que apuntan a algo excluido se ignoran. Si hay ciclos no se rompe nada: cada elemento aparece una sola vez.
 
 Hay un ejemplo en [docs/indice_ejemplo.txt](docs/indice_ejemplo.txt). Las líneas que no siguen el formato se ignoran y aparecen como avisos en la interfaz.
 

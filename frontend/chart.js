@@ -20,6 +20,7 @@ export function renderChart(svg, items, k, { onPick, tooltip } = {}) {
   const W = width - M.left - M.right;
   const H = height - M.top - M.bottom;
   const maxShare = Math.max(...items.map((i) => i.share), 0.0001);
+  const byId = Object.fromEntries(items.map((it) => [it.id, it]));
   const x = (i) => M.left + (i / n) * W;
   const yCum = (v) => M.top + H - v * H;
   const yBar = (v) => M.top + H - (v / maxShare) * H * 0.92;
@@ -53,11 +54,11 @@ export function renderChart(svg, items, k, { onPick, tooltip } = {}) {
   const bars = el("g", {}, svg);
   const barNodes = items.map((it, i) =>
     el("rect", {
-      class: `bar${i < k ? " on" : ""}`,
+      class: `bar${i < k ? " on" : ""}${it.needed_by ? " prereq" : ""}`,
       x: x(i) + gap / 2,
-      y: yBar(it.share),
       width: Math.max(W / n - gap, 0.5),
-      height: Math.max(yBar(0) - yBar(it.share), it.share > 0 ? 1 : 0),
+      y: Math.min(yBar(it.share), yBar(0) - (it.needed_by ? 4 : 0)),
+      height: Math.max(yBar(0) - yBar(it.share), it.share > 0 ? 1 : 0, it.needed_by ? 4 : 0),
       rx: Math.min(3, W / n / 4),
     }, bars));
 
@@ -74,7 +75,7 @@ export function renderChart(svg, items, k, { onPick, tooltip } = {}) {
   }, svg);
   lbl.textContent = pct(cum);
 
-  svg.__chart = { n, W, width, items, barNodes, onPick, tooltip, hovered: -1 };
+  svg.__chart = { n, W, width, items, byId, barNodes, onPick, tooltip, hovered: -1 };
   if (!svg.__bound) bind(svg);
 }
 
@@ -108,16 +109,23 @@ function bind(svg) {
     c.hovered = i;
     if (!c.tooltip) return;
     const it = c.items[i];
-    const name = it.code && it.code !== it.title ? `${it.code} ${it.title}` : it.title;
-    c.tooltip.innerHTML = `<b>${it.rank}. ${escapeHtml(name)}</b>
+    const requires = (it.requires || []).map((id) => c.byId[id]).filter(Boolean);
+    const neededBy = c.byId[it.needed_by];
+    c.tooltip.innerHTML = `<b>${it.rank}. ${escapeHtml(itemName(it))}</b>
       <span>${t("chart.share", { p: pct(it.share, 1) })}</span>
-      <span>${t("chart.appear", { n: it.appearances, e: it.exams })}</span>`;
+      <span>${t("chart.appear", { n: it.appearances, e: it.exams })}</span>
+      ${neededBy ? `<span class="req">${t("req.neededBy", { name: escapeHtml(itemName(neededBy)) })}</span>` : ""}
+      ${requires.length ? `<span class="req">${t("req.requires", { names: requires.map((r) => escapeHtml(itemName(r))).join(", ") })}</span>` : ""}`;
     c.tooltip.hidden = false;
     const tw = c.tooltip.offsetWidth;
     c.tooltip.style.left = `${Math.min(ev.clientX + 14, window.innerWidth - tw - 10)}px`;
     c.tooltip.style.top = `${ev.clientY + 14}px`;
   });
   svg.addEventListener("pointerleave", hide);
+}
+
+export function itemName(it) {
+  return it.code && it.code !== it.title ? `${it.code} ${it.title}` : it.title;
 }
 
 export function escapeHtml(s) {

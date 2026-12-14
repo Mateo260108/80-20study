@@ -197,6 +197,11 @@ h2.headline { font-size: clamp(32px, 4.5vw, 48px); line-height: 1.08; margin-bot
 .chart .bar { fill: var(--grey-2); transition: fill .15s; }
 .chart .bar.on { fill: var(--cream-3); }
 .chart .bar.hover { fill: var(--ink); }
+.chart .bar.prereq { fill: var(--grey-1); stroke: var(--grey-3); stroke-width: 1; stroke-dasharray: 3 2; }
+.chart .bar.prereq.on { fill: var(--cream-1); stroke: var(--cream-4); }
+.chart .bar.prereq.hover { fill: var(--ink); stroke: var(--ink); }
+.chart-legend { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--grey-4); margin-top: 8px; }
+.chart-legend .swatch { width: 12px; height: 12px; border: 1px dashed var(--cream-4); background: var(--cream-1); border-radius: 2px; }
 .chart .ramp { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
 .chart .ramp-ghost { fill: none; stroke: var(--grey-3); stroke-width: 1.5; stroke-linejoin: round; }
 .chart .marker { stroke: var(--ink); stroke-dasharray: 3 4; stroke-width: 1; }
@@ -244,6 +249,8 @@ th:last-child, td:last-child { padding-right: 32px; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td .code { color: var(--grey-4); margin-right: 8px; font-variant-numeric: tabular-nums; }
 td .parent { display: block; font-size: 13px; color: var(--grey-4); }
+td .req { display: block; font-size: 13px; color: var(--cream-4); }
+td .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--cream-4); border: 1px dashed var(--cream-4); border-radius: 4px; padding: 1px 6px; margin-left: 8px; }
 tr.cut td { border-bottom: 2px solid var(--ink); }
 tr.out td { color: var(--grey-4); }
 .rank { color: var(--grey-4); width: 1%; }
@@ -277,6 +284,7 @@ details.block > summary { cursor: pointer; font-size: 19px; font-weight: 500; pa
 }
 .tooltip b { display: block; font-weight: 500; margin-bottom: 2px; }
 .tooltip span { color: rgba(255,255,255,.65); display: block; }
+.tooltip span.req { color: #e4dccd; }
 
 .toast {
   position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 60;

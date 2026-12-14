@@ -71,6 +71,59 @@ def level_items(index: ParsedIndex, level: str, ects: float | None = None) -> tu
     return items, concept_to_item
 
 
+def concept_targets(index: ParsedIndex) -> dict[str, set[str]]:
+    targets: dict[str, set[str]] = {}
+    for topic in index.active_topics():
+        topic_concepts = set()
+        for content in topic.contents:
+            ids = {c.id for c in content.concepts if not c.excluded}
+            targets[f"C{content.code}"] = ids
+            topic_concepts |= ids
+            for c in content.concepts:
+                if not c.excluded:
+                    targets[c.id] = {c.id}
+        targets[f"T{topic.code}"] = topic_concepts
+    return targets
+
+
+def item_dependencies(index: ParsedIndex, concept_to_item: dict[str, str]) -> dict[str, set[str]]:
+    targets = concept_targets(index)
+    deps: dict[str, set[str]] = defaultdict(set)
+    for topic in index.active_topics():
+        for content in topic.contents:
+            for concept in content.concepts:
+                if concept.excluded:
+                    continue
+                item = concept_to_item[concept.id]
+                for req in [*topic.requires, *content.requires, *concept.requires]:
+                    for target in req.targets:
+                        for needed in targets.get(target, ()):
+                            other = concept_to_item.get(needed)
+                            if other and other != item:
+                                deps[item].add(other)
+    return deps
+
+
+def study_order(items: list[dict], deps: dict[str, set[str]]) -> list[dict]:
+    by_id = {item["id"]: item for item in items}
+    position = {item["id"]: i for i, item in enumerate(items)}
+    ordered, seen = [], set()
+
+    def place(item_id: str, needed_by: str | None) -> None:
+        if item_id in seen:
+            return
+        seen.add(item_id)
+        for dep in sorted(deps.get(item_id, ()), key=position.__getitem__):
+            place(dep, item_id)
+        item = by_id[item_id]
+        item["needed_by"] = needed_by
+        ordered.append(item)
+
+    for item in items:
+        place(item["id"], None)
+    return ordered
+
+
 def analyze(subject_id: int, index_text: str, exercises: list[dict], level: str, ects: float | None = None) -> dict:
     index = parse_index(index_text)
     items, concept_to_item = level_items(index, level, ects)
@@ -96,6 +149,10 @@ def analyze(subject_id: int, index_text: str, exercises: list[dict], level: str,
 
     order = {item["id"]: i for i, item in enumerate(items)}
     items.sort(key=lambda it: (-score[it["id"]], -appearances[it["id"]], order[it["id"]]))
+    deps = item_dependencies(index, concept_to_item)
+    items = study_order(items, deps)
+    for item in items:
+        item["requires"] = sorted(deps.get(item["id"], ()), key=order.__getitem__)
 
     cumulative = 0.0
     for rank, item in enumerate(items, start=1):
@@ -155,6 +212,8 @@ REDUCED_UNITS = {
     "en": {"topic": ("topic", "topics"), "content": ("content", "contents"), "concept": ("concept", "concepts")},
 }
 
+REDUCED_REQUIRES = {"es": "requiere", "en": "requires"}
+
 
 def percent(value: float) -> str:
     return f"{round(value * 100)} %"
@@ -173,7 +232,7 @@ def reduced_index(subject_id: int, index_text: str, exercises: list[dict], level
         input=percent(k / len(items)),
         output=percent(items[k - 1]["cumulative"]),
     )]
-    block = None
+    selection = []
     for topic in parse_index(index_text).active_topics():
         contents = []
         for content in topic.contents:
@@ -187,13 +246,27 @@ def reduced_index(subject_id: int, index_text: str, exercises: list[dict], level
             elif level == "content" and f"C{content.code}" not in chosen:
                 continue
             contents.append((content, concepts))
-        if not contents or (level == "topic" and f"T{topic.code}" not in chosen):
-            continue
+        if contents and (level != "topic" or f"T{topic.code}" in chosen):
+            selection.append((topic, contents))
+
+    present = set()
+    for topic, contents in selection:
+        present.add(f"T{topic.code}")
+        for content, concepts in contents:
+            present.add(f"C{content.code}")
+            present.update(c.id for c in concepts)
+
+    def suffix(requirements) -> str:
+        refs = [r.ref for r in requirements if present.intersection(r.targets)]
+        return f" [{REDUCED_REQUIRES[lang]}: {', '.join(refs)}]" if refs else ""
+
+    block = None
+    for topic, contents in selection:
         if topic.block and topic.block != block:
             lines += ["", f"# {topic.block}"]
             block = topic.block
-        lines += ["", f"{topic.code}. {topic.title}"]
+        lines += ["", f"{topic.code}. {topic.title}{suffix(topic.requires)}"]
         for content, concepts in contents:
-            lines.append(f"  {content.code} {content.title}")
-            lines += [f"    - {', '.join(c.terms)}" for c in concepts]
+            lines.append(f"  {content.code} {content.title}{suffix(content.requires)}")
+            lines += [f"    - {', '.join(c.terms)}{suffix(c.requires)}" for c in concepts]
     return "\n".join(lines) + "\n"

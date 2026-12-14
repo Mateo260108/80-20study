@@ -1,5 +1,5 @@
 import { t, setLang, getLang, pct, num } from "./i18n.js";
-import { renderChart, escapeHtml as esc } from "./chart.js";
+import { renderChart, itemName, escapeHtml as esc } from "./chart.js";
 
 const EXAM_EXT = [".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp", ".txt"];
 const INDEX_EXT = [".txt", ".md"];
@@ -462,6 +462,7 @@ function analysisBody() {
     <div class="card chart-card">
       <svg class="chart" id="chart" role="img" aria-label="${esc(t("chart.y"))}"></svg>
       <div class="chart-caption"><span>${t("chart.y")}</span><span>${t("chart.x")}</span></div>
+      ${a.items.some((it) => it.needed_by) ? `<div class="chart-legend"><span class="swatch"></span>${t("req.legend")}</div>` : ""}
     </div>
     <div class="controls">
       <div class="card control">
@@ -733,6 +734,15 @@ function renderPlan() {
   if (!state.showPlan) { box.innerHTML = ""; return; }
   const a = analysis();
   const maxShare = Math.max(...a.items.map((i) => i.share), 0.0001);
+  const byId = Object.fromEntries(a.items.map((it) => [it.id, it]));
+  const reqLine = (it) => {
+    const parts = [];
+    const short = (id) => esc(state.level === "concept" ? byId[id].title : byId[id].code);
+    if (byId[it.needed_by]) parts.push(t("req.neededBy", { name: short(it.needed_by) }));
+    const requires = (it.requires || []).filter((id) => byId[id]);
+    if (requires.length) parts.push(t("req.requires", { names: requires.map(short).join(", ") }));
+    return parts.length ? `<span class="req">${parts.join(" · ")}</span>` : "";
+  };
   box.innerHTML = `
     <div class="card plan">
       <h3>${t("plan.title")}</h3>
@@ -745,7 +755,8 @@ function renderPlan() {
           <tr class="${i === state.k - 1 ? "cut" : ""} ${i >= state.k ? "out" : ""}">
             <td class="rank">${it.rank}</td>
             <td><span class="code">${esc(it.code)}</span>${esc(it.title)}
-              ${it.parent ? `<span class="parent">${esc(it.parent)}</span>` : ""}</td>
+              ${it.needed_by ? `<span class="tag">${t("req.tag")}</span>` : ""}
+              ${it.parent ? `<span class="parent">${esc(it.parent)}</span>` : ""}${reqLine(it)}</td>
             <td class="num"><span class="share-bar" style="width:${(it.share / maxShare) * 60}px"></span>${pct(it.share, 1)}</td>
             <td class="num">${pct(it.cumulative)}</td>
             <td class="num">${it.appearances}</td>
