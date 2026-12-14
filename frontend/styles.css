@@ -159,6 +159,8 @@ h2.headline { font-size: clamp(32px, 4.5vw, 48px); line-height: 1.08; margin-bot
   flex: 1; min-width: 220px; font-size: 21px; padding: 12px 18px; border-radius: var(--radius-sm);
   border: 1px solid var(--grey-2); background: var(--surface); outline: none; transition: border-color .2s, box-shadow .2s;
 }
+.name-step input.ects { flex: none; width: 96px; min-width: 0; text-align: center; }
+.name-step .ects-hint { min-width: 130px; }
 .name-step input:focus { border-color: var(--cream-3); box-shadow: 0 0 0 4px var(--cream-1); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
@@ -308,6 +310,12 @@ details.block > summary { cursor: pointer; font-size: 19px; font-weight: 500; pa
 }
 .modal h3 { font-size: 22px; margin-bottom: 10px; }
 .modal p { color: var(--text-2); font-size: 15px; margin: 0 0 24px; }
+.modal-input {
+  width: 100%; font-size: 21px; padding: 10px 16px; text-align: center; border-radius: var(--radius-sm);
+  border: 1px solid var(--grey-2); background: var(--surface); outline: none; margin-bottom: 8px;
+}
+.modal-input:focus { border-color: var(--cream-3); box-shadow: 0 0 0 4px var(--cream-1); }
+.modal-hint { min-height: 20px; margin-bottom: 20px; }
 .modal-actions { display: flex; gap: 10px; justify-content: center; }
 .modal-actions .btn { flex: 1; font-size: 15px; padding: 11px 18px; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }

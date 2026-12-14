@@ -6,12 +6,12 @@ Todo el material usado por cada individuo debe contar con la expresa autorizaci�
 
 ## Qué hace
 
-1. Subes una carpeta con exámenes de una asignatura (PDF escaneados, imágenes o .txt) y su índice.
+1. Subes una carpeta con exámenes de una asignatura (PDF escaneados, imágenes o .txt) y su índice, y opcionalmente indicas los créditos ECTS de la asignatura.
 2. Los exámenes se leen con OCR y se separan en ejercicios ("Ejercicio 1", "Problema 2", "P3", "Question 4", "1.", "2)"...).
 3. En cada ejercicio se buscan los conceptos del índice. Cada tema, contenido o concepto cuenta **como máximo una vez por ejercicio**.
 4. Si el examen indica la puntuación ("(2,5 puntos)", "[3 pts]"...) cada ejercicio pesa según sus puntos. Si no, todos los ejercicios pesan lo mismo. Cada examen pesa lo mismo que los demás.
 5. La interfaz muestra una gráfica de Pareto (de más a menos frecuente, con la curva acumulada) y dos deslizadores enlazados:
-   - **Contenido a estudiar**: qué porcentaje del temario estudias y cuántas horas supone (≈ 1 h por contenido).
+   - **Contenido a estudiar**: qué porcentaje del temario estudias y cuántas horas supone. Las horas totales son ECTS × 25 h y se reparten a partes iguales entre los contenidos activos del índice (un tema suma las horas de sus contenidos). Si la asignatura no tiene ECTS se cuenta 1 h por contenido. Los ECTS se pueden añadir o cambiar después con "Cambiar ECTS".
    - **Resultado esperado**: qué parte de lo preguntado en exámenes anteriores cubre esa selección.
 6. El botón "Ver qué estudiar" lista los elementos por orden de prioridad.
 7. El botón "Descargar índice" descarga un índice reducido con lo seleccionado en los deslizadores, en el orden del temario y con el mismo formato que el índice original. Según el nivel elegido, incluye temas completos, contenidos con sus conceptos o solo los conceptos elegidos. Se puede volver a cargar en la app.

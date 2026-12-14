@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS subjects (
     name        TEXT NOT NULL,
     slug        TEXT NOT NULL UNIQUE,
     index_text  TEXT NOT NULL,
+    ects        REAL,
     created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS exams (
@@ -46,6 +47,9 @@ def init() -> None:
     config.SUBJECTS_DIR.mkdir(exist_ok=True)
     with connect() as conn:
         conn.executescript(SCHEMA)
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(subjects)")}
+        if "ects" not in columns:
+            conn.execute("ALTER TABLE subjects ADD COLUMN ects REAL")
 
 
 @contextmanager

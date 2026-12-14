@@ -30,20 +30,32 @@ def forget(subject_id: int) -> None:
         cache.pop(subject_id, None)
 
 
-def level_items(index: ParsedIndex, level: str) -> tuple[list[dict], dict[str, str]]:
+def content_units(index: ParsedIndex) -> int:
+    return sum(max(1, len([c for c in topic.contents if not c.excluded])) for topic in index.active_topics())
+
+
+def hours_per_content(index: ParsedIndex, ects: float | None) -> float:
+    units = content_units(index)
+    if not ects or not units:
+        return config.HOURS_PER_CONTENT
+    return ects * config.HOURS_PER_ECTS / units
+
+
+def level_items(index: ParsedIndex, level: str, ects: float | None = None) -> tuple[list[dict], dict[str, str]]:
     items, concept_to_item = [], {}
+    per_content = hours_per_content(index, ects)
     for topic in index.active_topics():
         contents = [c for c in topic.contents if not c.excluded]
         if level == "topic":
             items.append({
                 "id": f"T{topic.code}", "code": topic.code, "title": topic.title, "parent": topic.block,
-                "hours": max(1, len(contents)) * config.HOURS_PER_CONTENT,
+                "hours": max(1, len(contents)) * per_content,
             })
         for content in contents:
             if level == "content":
                 items.append({
                     "id": f"C{content.code}", "code": content.code, "title": content.title,
-                    "parent": f"{topic.code} {topic.title}", "hours": config.HOURS_PER_CONTENT,
+                    "parent": f"{topic.code} {topic.title}", "hours": per_content,
                 })
             for concept in content.concepts:
                 if concept.excluded:
@@ -59,9 +71,9 @@ def level_items(index: ParsedIndex, level: str) -> tuple[list[dict], dict[str, s
     return items, concept_to_item
 
 
-def analyze(subject_id: int, index_text: str, exercises: list[dict], level: str) -> dict:
+def analyze(subject_id: int, index_text: str, exercises: list[dict], level: str, ects: float | None = None) -> dict:
     index = parse_index(index_text)
-    items, concept_to_item = level_items(index, level)
+    items, concept_to_item = level_items(index, level, ects)
     matches = exercise_matches(subject_id, index_text, index, exercises)
 
     score = defaultdict(float)
@@ -107,12 +119,14 @@ def analyze(subject_id: int, index_text: str, exercises: list[dict], level: str)
             "classified_exercises": classified,
             "unclassified_share": unclassified_weight / len(exam_ids) if exam_ids else 0.0,
             "total_hours": sum(i["hours"] or 0 for i in items) if level != "concept" else None,
+            "hours_per_content": hours_per_content(index, ects),
+            "ects": ects,
         },
     }
 
 
-def analyze_all(subject_id: int, index_text: str, exercises: list[dict]) -> dict:
-    return {level: analyze(subject_id, index_text, exercises, level) for level in LEVELS}
+def analyze_all(subject_id: int, index_text: str, exercises: list[dict], ects: float | None = None) -> dict:
+    return {level: analyze(subject_id, index_text, exercises, level, ects) for level in LEVELS}
 
 
 def exercise_details(subject_id: int, index_text: str, exercises: list[dict]) -> list[dict]:

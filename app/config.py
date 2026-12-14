@@ -12,6 +12,8 @@ TESSERACT_CMD = os.getenv("TESSERACT_CMD")
 POPPLER_PATH = os.getenv("POPPLER_PATH")
 
 HOURS_PER_CONTENT = 1.0
+HOURS_PER_ECTS = 25
+MAX_ECTS = 60
 
 EXAM_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp", ".txt"}
 INDEX_EXTENSIONS = {".txt", ".md"}

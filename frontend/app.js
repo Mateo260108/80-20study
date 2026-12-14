@@ -11,7 +11,21 @@ const ICON_TRASH = `<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 1
 const view = document.getElementById("view");
 const tooltip = document.getElementById("tooltip");
 
-const emptyDraft = () => ({ exams: [], skipped: [], index: null, preview: null, name: "", busy: false });
+const emptyDraft = () => ({ exams: [], skipped: [], index: null, preview: null, name: "", ects: "", busy: false });
+
+const HOURS_PER_ECTS = 25;
+const MAX_ECTS = 60;
+
+function parseEcts(value) {
+  const n = Number(String(value).trim().replace(",", "."));
+  return String(value).trim() && Number.isFinite(n) && n > 0 && n <= MAX_ECTS ? n : null;
+}
+
+function ectsHint(value) {
+  const n = parseEcts(value);
+  if (n) return t("ects.total", { h: num(n * HOURS_PER_ECTS, 0) });
+  return String(value).trim() ? t("ects.invalid", { max: MAX_ECTS }) : t("ects.rate", { h: HOURS_PER_ECTS });
+}
 
 const state = {
   subjects: [],
@@ -53,7 +67,7 @@ function fail(err) {
   toast(t("error.generic", { msg: err.message || err }));
 }
 
-function confirmDialog({ title, body, action, danger = false }) {
+function confirmDialog({ title, body, action, danger = false, input = null }) {
   return new Promise((resolve) => {
     const overlay = document.createElement("div");
     overlay.className = "modal-overlay";
@@ -61,18 +75,30 @@ function confirmDialog({ title, body, action, danger = false }) {
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <h3 id="modal-title">${esc(title)}</h3>
         <p>${esc(body)}</p>
+        ${input ? `<input class="modal-input" type="text" inputmode="decimal" placeholder="${esc(input.placeholder || "")}" value="${esc(input.value ?? "")}">
+          <div class="modal-hint small muted"></div>` : ""}
         <div class="modal-actions">
           <button class="btn secondary" data-answer="no">${t("modal.cancel")}</button>
           <button class="btn ${danger ? "destructive" : ""}" data-answer="yes">${esc(action)}</button>
         </div>
       </div>`;
+    const field = overlay.querySelector(".modal-input");
     const close = (answer) => {
       overlay.classList.add("closing");
       document.removeEventListener("keydown", onKey);
       setTimeout(() => overlay.remove(), 180);
-      resolve(answer);
+      resolve(field ? (answer ? field.value : null) : answer);
     };
-    const onKey = (e) => { if (e.key === "Escape") close(false); };
+    const onKey = (e) => {
+      if (e.key === "Escape") close(false);
+      if (e.key === "Enter" && field && document.activeElement === field) close(true);
+    };
+    if (field && input.hint) {
+      const hint = overlay.querySelector(".modal-hint");
+      const update = () => { hint.textContent = input.hint(field.value); };
+      field.addEventListener("input", update);
+      update();
+    }
     overlay.addEventListener("click", (e) => {
       if (e.target === overlay) close(false);
       const answer = e.target.closest("[data-answer]")?.dataset.answer;
@@ -80,7 +106,8 @@ function confirmDialog({ title, body, action, danger = false }) {
     });
     document.addEventListener("keydown", onKey);
     document.body.appendChild(overlay);
-    overlay.querySelector("[data-answer=no]").focus();
+    (field || overlay.querySelector("[data-answer=no]")).focus();
+    field?.select();
   });
 }
 
@@ -283,6 +310,9 @@ function renderDrops() {
       <form class="name-step" id="name-form">
         <label for="subject-name">${t("new.name")}</label>
         <input id="subject-name" autocomplete="off" placeholder="${esc(t("new.namePlaceholder"))}" value="${esc(d.name)}">
+        <label for="subject-ects">${t("new.ects")}</label>
+        <input id="subject-ects" class="ects" type="text" inputmode="decimal" autocomplete="off" placeholder="6" value="${esc(d.ects)}">
+        <span class="ects-hint small muted" id="ects-hint">${esc(ectsHint(d.ects))}</span>
         <button class="btn" type="submit" ${d.name.trim() && !d.busy ? "" : "disabled"}>
           ${d.busy ? t("new.creating") : t("new.create")}
         </button>
@@ -301,12 +331,19 @@ function renderDrops() {
 
   const form = box.querySelector("#name-form");
   if (form) {
-    const input = form.querySelector("input");
+    const input = form.querySelector("#subject-name");
+    const ectsInput = form.querySelector("#subject-ects");
     const button = form.querySelector("button");
-    input.addEventListener("input", () => {
-      d.name = input.value;
-      button.disabled = !d.name.trim() || d.busy;
+    const sync = () => {
+      button.disabled = !d.name.trim() || d.busy || (d.ects.trim() !== "" && !parseEcts(d.ects));
+    };
+    input.addEventListener("input", () => { d.name = input.value; sync(); });
+    ectsInput.addEventListener("input", () => {
+      d.ects = ectsInput.value;
+      form.querySelector("#ects-hint").textContent = ectsHint(d.ects);
+      sync();
     });
+    sync();
     form.addEventListener("submit", (e) => { e.preventDefault(); createSubject(); });
   }
 }
@@ -342,6 +379,7 @@ async function createSubject() {
     const fd = new FormData();
     fd.append("name", d.name.trim());
     fd.append("index", d.index);
+    if (parseEcts(d.ects)) fd.append("ects", parseEcts(d.ects));
     d.exams.forEach((f) => fd.append("exams", f, f.name));
     const subject = await api("/api/subjects", { method: "POST", body: fd });
     state.draft = emptyDraft();
@@ -460,7 +498,9 @@ function renderSubject() {
     <div class="subject-head">
       <a class="back" href="#/">‹ ${t("subject.back")}</a>
       <h1>${esc(s.name)}</h1>
-      <div class="muted">${t("subject.summary", { exams: s.exams.total, exercises: exercisesTotal })} · ${indexSummary(s.index)}</div>
+      <div class="muted">${t("subject.summary", { exams: s.exams.total, exercises: exercisesTotal })} · ${indexSummary(s.index)} · ${s.ects
+        ? t("subject.ects", { ects: num(s.ects, 1), h: num(s.total_hours, 0) })
+        : `<button class="link" id="set-ects-inline">${t("subject.noEcts")}</button>`}</div>
       ${busy ? `<div class="progress"><div class="small muted">${t("subject.processing", { done: processed, total: s.exams.total })}</div>
         <div class="bar"><span style="width:${(processed / s.exams.total) * 100}%"></span></div></div>` : ""}
       ${s.exams.error ? `<div class="notice">${t("subject.errors", { n: s.exams.error })}</div>` : ""}
@@ -476,6 +516,7 @@ function renderSubject() {
         <div class="manage-actions">
           <button class="btn secondary small" id="add-exams">${t("manage.addExams")}</button>
           <button class="btn secondary small" id="update-index">${t("manage.updateIndex")}</button>
+          <button class="btn secondary small" id="set-ects">${t("manage.ects")}</button>
           <button class="btn secondary small" id="reprocess" ${busy ? "disabled" : ""}>${t("manage.reprocess")}</button>
           <span class="spacer"></span>
           <button class="btn danger small" id="delete">${t("manage.delete")}</button>
@@ -589,6 +630,26 @@ function bindSubject() {
       reload();
     } catch (err) { fail(err); }
   });
+
+  const editEcts = async () => {
+    const value = await confirmDialog({
+      title: t("manage.ectsTitle"),
+      body: t("manage.ectsBody", { h: HOURS_PER_ECTS }),
+      action: t("modal.save"),
+      input: { value: s.ects ?? "", placeholder: "6", hint: ectsHint },
+    });
+    if (value === null) return;
+    const ects = parseEcts(value);
+    if (value.trim() && !ects) return toast(t("ects.invalid", { max: MAX_ECTS }));
+    const fd = new FormData();
+    if (ects) fd.append("ects", ects);
+    try {
+      await api(`/api/subjects/${s.id}/ects`, { method: "PUT", body: fd });
+      reload();
+    } catch (err) { fail(err); }
+  };
+  document.getElementById("set-ects").addEventListener("click", editEcts);
+  document.getElementById("set-ects-inline")?.addEventListener("click", editEcts);
 
   document.getElementById("reprocess").addEventListener("click", async () => {
     const ok = await confirmDialog({

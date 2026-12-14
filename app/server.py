@@ -73,6 +73,14 @@ async def store_exams(subject: dict, files: list[UploadFile]) -> tuple[list[int]
     return created, skipped
 
 
+def clean_ects(value: float | None) -> float | None:
+    if value is None:
+        return None
+    if not 0 < value <= config.MAX_ECTS:
+        raise HTTPException(400, "bad_ects")
+    return value
+
+
 def subject_summary(subject: dict) -> dict:
     rows = db.query("SELECT status, COUNT(*) AS n FROM exams WHERE subject_id=? GROUP BY status", (subject["id"],))
     counts = {r["status"]: r["n"] for r in rows}
@@ -81,6 +89,8 @@ def subject_summary(subject: dict) -> dict:
         "name": subject["name"],
         "slug": subject["slug"],
         "created_at": subject["created_at"],
+        "ects": subject["ects"],
+        "total_hours": subject["ects"] * config.HOURS_PER_ECTS if subject["ects"] else None,
         "exams": {"total": sum(counts.values()), **{k: counts.get(k, 0) for k in ("pending", "processing", "done", "error")}},
         "index": parse_index(subject["index_text"]).counts(),
     }
@@ -109,10 +119,12 @@ async def create_subject(
     name: str = Form(...),
     index: UploadFile = File(...),
     exams: list[UploadFile] = File(...),
+    ects: float | None = Form(None),
 ):
     name = name.strip()
     if not name:
         raise HTTPException(400, "name_required")
+    ects = clean_ects(ects)
     index_text = await read_index(index)
 
     base = slug = slugify(name)
@@ -124,7 +136,7 @@ async def create_subject(
     folder.mkdir(parents=True)
     (folder / config.INDEX_FILENAME).write_text(index_text, encoding="utf-8")
     with db.tx() as conn:
-        cur = conn.execute("INSERT INTO subjects (name, slug, index_text) VALUES (?, ?, ?)", (name, slug, index_text))
+        cur = conn.execute("INSERT INTO subjects (name, slug, index_text, ects) VALUES (?, ?, ?, ?)", (name, slug, index_text, ects))
         subject_id = cur.lastrowid
 
     subject = get_subject_row(subject_id)
@@ -153,6 +165,15 @@ async def replace_index(subject_id: int, index: UploadFile = File(...)):
     with db.tx() as conn:
         conn.execute("UPDATE subjects SET index_text=? WHERE id=?", (text, subject_id))
     analysis.forget(subject_id)
+    return get_subject(subject_id)
+
+
+@app.put("/api/subjects/{subject_id}/ects")
+def set_ects(subject_id: int, ects: float | None = Form(None)):
+    get_subject_row(subject_id)
+    ects = clean_ects(ects)
+    with db.tx() as conn:
+        conn.execute("UPDATE subjects SET ects=? WHERE id=?", (ects, subject_id))
     return get_subject(subject_id)
 
 
@@ -199,10 +220,10 @@ def get_analysis(subject_id: int, level: str | None = Query(None)):
     subject = get_subject_row(subject_id)
     exercises = done_exercises(subject_id)
     if level is None:
-        return analysis.analyze_all(subject_id, subject["index_text"], exercises)
+        return analysis.analyze_all(subject_id, subject["index_text"], exercises, subject["ects"])
     if level not in analysis.LEVELS:
         raise HTTPException(400, "bad_level")
-    return analysis.analyze(subject_id, subject["index_text"], exercises, level)
+    return analysis.analyze(subject_id, subject["index_text"], exercises, level, subject["ects"])
 
 
 @app.get("/api/subjects/{subject_id}/reduced-index")
